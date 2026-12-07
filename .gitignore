@@ -1,0 +1,17 @@
+# Dependencies
+node_modules
+
+# Production build
+dist
+dist-ssr
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.DS_Store
+*.local
+.vscode/*
+!.vscode/extensions.json
