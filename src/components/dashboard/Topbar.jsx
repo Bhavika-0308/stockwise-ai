@@ -1,13 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { subscribeToProducts } from '../../services/productService';
-import { subscribeToAllSales } from '../../services/salesService';
-import {
-  DEFAULT_REORDER_SETTINGS,
-  subscribeToReorderSettings,
-  subscribeToUserProfile,
-} from '../../services/settingsService';
+import { useStoreData } from '../../context/StoreDataContext';
 import { buildSmartReorderPlan } from '../../utils/smartReorder';
 import {
   BellIcon,
@@ -21,55 +15,20 @@ import {
 
 export default function Topbar({ onMenuToggle }) {
   const { currentUser, logout } = useAuth();
+  const { products, salesRecords, reorderSettings, userProfile } = useStoreData();
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const notifRef = useRef(null);
   const profileRef = useRef(null);
 
-  const [shopName, setShopName] = useState('');
-  const [products, setProducts] = useState([]);
-  const [salesRecords, setSalesRecords] = useState([]);
-  const [reorderSettings, setReorderSettings] = useState(
-    DEFAULT_REORDER_SETTINGS
-  );
+  const shopName = userProfile?.shopName || '';
 
   const displayName =
     currentUser?.displayName ||
+    userProfile?.ownerName ||
     currentUser?.email?.split('@')[0] ||
     'Store Owner';
-
-  useEffect(() => {
-    if (!currentUser?.uid) return undefined;
-
-    const unsubProfile = subscribeToUserProfile(
-      currentUser.uid,
-      (profile) => setShopName(profile?.shopName || ''),
-      () => {}
-    );
-    const unsubProducts = subscribeToProducts(
-      currentUser.uid,
-      (items) => setProducts(items),
-      () => {}
-    );
-    const unsubSales = subscribeToAllSales(
-      currentUser.uid,
-      (items) => setSalesRecords(items),
-      () => {}
-    );
-    const unsubSettings = subscribeToReorderSettings(
-      currentUser.uid,
-      (data) => setReorderSettings(data),
-      () => {}
-    );
-
-    return () => {
-      unsubProfile();
-      unsubProducts();
-      unsubSales();
-      unsubSettings();
-    };
-  }, [currentUser?.uid]);
 
   const notifications = useMemo(() => {
     const alerts = [];
@@ -118,8 +77,19 @@ export default function Topbar({ onMenuToggle }) {
       }
     };
 
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -156,12 +126,11 @@ export default function Topbar({ onMenuToggle }) {
       </div>
 
       <div className="dash-topbar-right">
-        {/* Live Firestore Alerts Dropdown */}
         <div className="dash-dropdown-wrap" ref={notifRef}>
           <button
             type="button"
             className="dash-icon-btn"
-            aria-label="View notifications"
+            aria-label="View stock alert notifications"
             aria-expanded={notifOpen}
             onClick={() => {
               setNotifOpen((prev) => !prev);
@@ -175,7 +144,7 @@ export default function Topbar({ onMenuToggle }) {
           </button>
 
           {notifOpen && (
-            <div className="dash-popover" role="region" aria-label="Notifications">
+            <div className="dash-popover" role="region" aria-label="Stock alerts">
               <div className="dash-popover-header">
                 <span>Stock Alerts</span>
                 <span className="badge badge-teal">{notifications.length}</span>
@@ -203,7 +172,6 @@ export default function Topbar({ onMenuToggle }) {
           )}
         </div>
 
-        {/* User profile menu */}
         <div className="dash-dropdown-wrap" ref={profileRef}>
           <button
             type="button"

@@ -147,7 +147,7 @@ VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
 ```
 
 ### Step 3: Publish Firestore Security Rules
-In **Firebase Console → Firestore Database → Rules**, restrict access per authenticated user UID:
+The repository includes [`firestore.rules`](firestore.rules), which strictly isolates all store data per authenticated user UID:
 ```
 rules_version = '2';
 service cloud.firestore {
@@ -160,9 +160,13 @@ service cloud.firestore {
   }
 }
 ```
+Deploy it via Firebase CLI (`firebase deploy --only firestore:rules`) or paste it into **Firebase Console → Firestore Database → Rules**.
 
-### Step 4: Run Locally or Build for Production
+### Step 4: Run Tests, Dev Server & Production Build
 ```bash
+# Run automated unit tests for forecasting, reorder, CSV validation, and assistant logic
+npm test
+
 # Start local development server (http://localhost:5173/)
 npm run dev
 
@@ -174,7 +178,7 @@ npm run preview
 ```
 
 ### Step 5: Cloud Deployment (Vercel / Firebase Hosting)
-- **Vercel:** Connect the GitHub repository, add all 7 `VITE_FIREBASE_*` variables under **Project Settings → Environment Variables**, deploy (`vercel.json` handles SPA rewrites), and add your Vercel domain to **Firebase Console → Authentication → Settings → Authorized domains**.
+- **Vercel:** Connect the GitHub repository, add all 7 `VITE_FIREBASE_*` variables under **Project Settings → Environment Variables**, deploy (`vercel.json` handles SPA rewrites and HTTP security headers), and add your Vercel domain to **Firebase Console → Authentication → Settings → Authorized domains**.
 - **Firebase Hosting:** Run `npx firebase-tools login`, `npm run build`, and `npx firebase-tools deploy --only hosting`.
 
 ---

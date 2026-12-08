@@ -21,7 +21,7 @@ export default function HomePage() {
   }, [location.state]);
 
   return (
-    <main>
+    <main id="main-content">
       <HeroSection />
       <ProblemSection />
       <FeaturesSection />

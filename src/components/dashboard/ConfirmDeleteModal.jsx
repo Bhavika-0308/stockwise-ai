@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertTriangleIcon, CloseIcon } from '../Icons';
 
 export default function ConfirmDeleteModal({
@@ -8,6 +8,18 @@ export default function ConfirmDeleteModal({
   isDeleting,
   deleteError,
 }) {
+  useEffect(() => {
+    if (!product) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !isDeleting) {
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [product, isDeleting, onCancel]);
+
   if (!product) return null;
 
   return (

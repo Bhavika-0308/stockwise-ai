@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   Bar,
   BarChart,
@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useAuth } from '../context/AuthContext';
+import { useStoreData } from '../context/StoreDataContext';
 import StatCard from '../components/dashboard/StatCard';
 import EmptyState from '../components/dashboard/EmptyState';
 import {
@@ -20,11 +20,6 @@ import {
   DollarSignIcon,
   TrendUpIcon,
 } from '../components/Icons';
-import {
-  getFirestoreErrorMessage,
-  subscribeToProducts,
-} from '../services/productService';
-import { subscribeToAllSales } from '../services/salesService';
 import {
   buildProfitAndInventoryInsights,
   EXCESS_SUPPLY_DAYS_THRESHOLD,
@@ -81,56 +76,14 @@ function SalesTrendTooltip({ active, payload, label }) {
 }
 
 export default function ProfitInsightsPage() {
-  const { currentUser } = useAuth();
-
-  const [products, setProducts] = useState([]);
-  const [salesRecords, setSalesRecords] = useState([]);
-  const [productsLoaded, setProductsLoaded] = useState(false);
-  const [salesLoaded, setSalesLoaded] = useState(false);
-  const [loadError, setLoadError] = useState('');
-  const [retryToken, setRetryToken] = useState(0);
-
-  useEffect(() => {
-    if (!currentUser?.uid) return undefined;
-
-    setProductsLoaded(false);
-    setSalesLoaded(false);
-    setLoadError('');
-
-    const onError = (error) => {
-      setLoadError(
-        getFirestoreErrorMessage(
-          error,
-          'Failed to load inventory or sales data from Cloud Firestore.'
-        )
-      );
-      setProductsLoaded(true);
-      setSalesLoaded(true);
-    };
-
-    const unsubProducts = subscribeToProducts(
-      currentUser.uid,
-      (items) => {
-        setProducts(items);
-        setProductsLoaded(true);
-      },
-      onError
-    );
-
-    const unsubSales = subscribeToAllSales(
-      currentUser.uid,
-      (items) => {
-        setSalesRecords(items);
-        setSalesLoaded(true);
-      },
-      onError
-    );
-
-    return () => {
-      unsubProducts();
-      unsubSales();
-    };
-  }, [currentUser?.uid, retryToken]);
+  const {
+    products,
+    salesRecords,
+    productsLoaded,
+    salesLoaded,
+    storeError: loadError,
+    retrySync,
+  } = useStoreData();
 
   const loading = !productsLoaded || !salesLoaded;
 
@@ -180,7 +133,7 @@ export default function ProfitInsightsPage() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setRetryToken((prev) => prev + 1)}
+            onClick={retrySync}
           >
             Retry
           </button>
@@ -261,7 +214,11 @@ export default function ProfitInsightsPage() {
                   actionTo="/dashboard/inventory"
                 />
               ) : (
-                <div className="dash-chart-box">
+                <div
+                  className="dash-chart-box"
+                  role="img"
+                  aria-label="Bar chart showing inventory value by product category"
+                >
                   <ResponsiveContainer width="100%" height={280}>
                     <BarChart
                       data={insights.categoryInventory}
@@ -305,7 +262,11 @@ export default function ProfitInsightsPage() {
                   actionTo="/dashboard/upload"
                 />
               ) : (
-                <div className="dash-chart-box">
+                <div
+                  className="dash-chart-box"
+                  role="img"
+                  aria-label="Line chart showing actual daily units sold over time"
+                >
                   <ResponsiveContainer width="100%" height={280}>
                     <LineChart
                       data={insights.salesTrends}

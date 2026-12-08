@@ -3064,3 +3064,55 @@ svg {
     max-width: 92%;
   }
 }
+
+/* Accessibility & Lazy Route Fallback */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  padding: 10px 18px;
+  background-color: var(--color-navy);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: 0 0 var(--radius-md) 0;
+  box-shadow: var(--shadow-md);
+}
+
+.skip-to-content:focus {
+  left: 12px;
+  top: 12px;
+  outline: 3px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+.route-loader {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

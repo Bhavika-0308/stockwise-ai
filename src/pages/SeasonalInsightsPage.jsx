@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
+import { useStoreData } from '../context/StoreDataContext';
 import StatCard from '../components/dashboard/StatCard';
 import EmptyState from '../components/dashboard/EmptyState';
 import CustomSeasonalEventModal from '../components/dashboard/CustomSeasonalEventModal';
@@ -23,11 +24,7 @@ import {
   TrashIcon,
   TrendUpIcon,
 } from '../components/Icons';
-import {
-  getFirestoreErrorMessage,
-  subscribeToProducts,
-} from '../services/productService';
-import { subscribeToAllSales } from '../services/salesService';
+import { getFirestoreErrorMessage } from '../services/productService';
 import {
   addCustomSeasonalEvent,
   deleteCustomSeasonalEvent,
@@ -60,17 +57,21 @@ function SeasonalTooltip({ active, payload, label }) {
 
 export default function SeasonalInsightsPage() {
   const { currentUser } = useAuth();
+  const {
+    products,
+    salesRecords,
+    productsLoaded,
+    salesLoaded,
+    storeError,
+    retrySync,
+  } = useStoreData();
 
-  const [products, setProducts] = useState([]);
-  const [salesRecords, setSalesRecords] = useState([]);
   const [customEvents, setCustomEvents] = useState([]);
   const [savedAdjustments, setSavedAdjustments] = useState({});
 
-  const [productsLoaded, setProductsLoaded] = useState(false);
-  const [salesLoaded, setSalesLoaded] = useState(false);
   const [eventsLoaded, setEventsLoaded] = useState(false);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
-  const [loadError, setLoadError] = useState('');
+  const [seasonalError, setSeasonalError] = useState('');
   const [retryToken, setRetryToken] = useState(0);
 
   const [selectedEventId, setSelectedEventId] = useState(
@@ -94,42 +95,20 @@ export default function SeasonalInsightsPage() {
   useEffect(() => {
     if (!currentUser?.uid) return undefined;
 
-    setProductsLoaded(false);
-    setSalesLoaded(false);
     setEventsLoaded(false);
     setPrefsLoaded(false);
-    setLoadError('');
+    setSeasonalError('');
 
     const onError = (error) => {
-      setLoadError(
+      setSeasonalError(
         getFirestoreErrorMessage(
           error,
-          'Failed to load inventory, sales, or seasonal data from Cloud Firestore.'
+          'Failed to load seasonal events or preferences from Cloud Firestore.'
         )
       );
-      setProductsLoaded(true);
-      setSalesLoaded(true);
       setEventsLoaded(true);
       setPrefsLoaded(true);
     };
-
-    const unsubProducts = subscribeToProducts(
-      currentUser.uid,
-      (items) => {
-        setProducts(items);
-        setProductsLoaded(true);
-      },
-      onError
-    );
-
-    const unsubSales = subscribeToAllSales(
-      currentUser.uid,
-      (items) => {
-        setSalesRecords(items);
-        setSalesLoaded(true);
-      },
-      onError
-    );
 
     const unsubEvents = subscribeToCustomSeasonalEvents(
       currentUser.uid,
@@ -150,13 +129,12 @@ export default function SeasonalInsightsPage() {
     );
 
     return () => {
-      unsubProducts();
-      unsubSales();
       unsubEvents();
       unsubPrefs();
     };
   }, [currentUser?.uid, retryToken]);
 
+  const loadError = storeError || seasonalError;
   const loading =
     !productsLoaded || !salesLoaded || !eventsLoaded || !prefsLoaded;
 
@@ -408,7 +386,10 @@ export default function SeasonalInsightsPage() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setRetryToken((prev) => prev + 1)}
+            onClick={() => {
+              retrySync();
+              setRetryToken((prev) => prev + 1);
+            }}
           >
             Retry
           </button>
@@ -664,7 +645,11 @@ export default function SeasonalInsightsPage() {
                     <span className="demo-pill">User Estimate</span>
                   </div>
 
-                  <div className="dash-chart-box">
+                  <div
+                    className="dash-chart-box"
+                    role="img"
+                    aria-label="Bar chart comparing historical average demand and estimated seasonal demand"
+                  >
                     <ResponsiveContainer width="100%" height={290}>
                       <BarChart
                         data={chartData}

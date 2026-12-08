@@ -1,20 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useStoreData } from '../context/StoreDataContext';
 import {
   MessageSquareIcon,
   SendIcon,
   SparklesIcon,
   TrashIcon,
 } from '../components/Icons';
-import {
-  getFirestoreErrorMessage,
-  subscribeToProducts,
-} from '../services/productService';
-import { subscribeToAllSales } from '../services/salesService';
-import {
-  DEFAULT_REORDER_SETTINGS,
-  subscribeToReorderSettings,
-} from '../services/settingsService';
 import {
   generateStockWiseReply,
   SUGGESTED_QUESTIONS,
@@ -38,18 +30,18 @@ function createWelcomeMessage(ownerName) {
 
 export default function AskStockWisePage() {
   const { currentUser } = useAuth();
+  const {
+    products,
+    salesRecords,
+    reorderSettings: settings,
+    productsLoaded,
+    salesLoaded,
+    settingsLoaded,
+    storeError: loadError,
+    retrySync,
+  } = useStoreData();
   const chatEndRef = useRef(null);
   const replyTimerRef = useRef(null);
-
-  const [products, setProducts] = useState([]);
-  const [salesRecords, setSalesRecords] = useState([]);
-  const [settings, setSettings] = useState(DEFAULT_REORDER_SETTINGS);
-
-  const [productsLoaded, setProductsLoaded] = useState(false);
-  const [salesLoaded, setSalesLoaded] = useState(false);
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [loadError, setLoadError] = useState('');
-  const [retryToken, setRetryToken] = useState(0);
 
   const ownerName =
     currentUser?.displayName ||
@@ -69,60 +61,6 @@ export default function AskStockWisePage() {
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (!currentUser?.uid) return undefined;
-
-    setProductsLoaded(false);
-    setSalesLoaded(false);
-    setSettingsLoaded(false);
-    setLoadError('');
-
-    const onError = (error) => {
-      setLoadError(
-        getFirestoreErrorMessage(
-          error,
-          'Could not load your store data from Cloud Firestore.'
-        )
-      );
-      setProductsLoaded(true);
-      setSalesLoaded(true);
-      setSettingsLoaded(true);
-    };
-
-    const unsubProducts = subscribeToProducts(
-      currentUser.uid,
-      (items) => {
-        setProducts(items);
-        setProductsLoaded(true);
-      },
-      onError
-    );
-
-    const unsubSales = subscribeToAllSales(
-      currentUser.uid,
-      (items) => {
-        setSalesRecords(items);
-        setSalesLoaded(true);
-      },
-      onError
-    );
-
-    const unsubSettings = subscribeToReorderSettings(
-      currentUser.uid,
-      (data) => {
-        setSettings(data);
-        setSettingsLoaded(true);
-      },
-      onError
-    );
-
-    return () => {
-      unsubProducts();
-      unsubSales();
-      unsubSettings();
-    };
-  }, [currentUser?.uid, retryToken]);
 
   const dataLoading = !productsLoaded || !salesLoaded || !settingsLoaded;
 
@@ -221,7 +159,7 @@ export default function AskStockWisePage() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setRetryToken((prev) => prev + 1)}
+            onClick={retrySync}
           >
             Retry
           </button>

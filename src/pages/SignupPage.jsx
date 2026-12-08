@@ -147,7 +147,7 @@ export default function SignupPage() {
   };
 
   return (
-    <main className="auth-page">
+    <main id="main-content" className="auth-page">
       <div className="auth-card">
         <Link to="/" className="back-home-link">
           <ArrowLeftIcon size={16} />

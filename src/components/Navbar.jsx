@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { CloseIcon, LogoIcon, MenuIcon } from './Icons';
@@ -36,8 +36,22 @@ export default function Navbar() {
     }
   };
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [menuOpen]);
+
   return (
     <header className="navbar">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       <div className="container navbar-inner">
         <Link
           to="/"

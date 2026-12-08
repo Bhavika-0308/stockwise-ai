@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useAuth } from '../context/AuthContext';
+import { useStoreData } from '../context/StoreDataContext';
 import StatCard from '../components/dashboard/StatCard';
 import EmptyState from '../components/dashboard/EmptyState';
 import {
@@ -19,8 +19,6 @@ import {
   SearchIcon,
   TrendUpIcon,
 } from '../components/Icons';
-import { getFirestoreErrorMessage } from '../services/productService';
-import { subscribeToAllSales } from '../services/salesService';
 import {
   buildProductForecasts,
   MIN_HISTORY_RECORDS,
@@ -58,43 +56,17 @@ function ForecastTooltip({ active, payload, label }) {
 }
 
 export default function DemandForecastPage() {
-  const { currentUser } = useAuth();
-
-  const [salesRecords, setSalesRecords] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [retryToken, setRetryToken] = useState(0);
+  const {
+    salesRecords,
+    salesLoaded,
+    storeError: loadError,
+    retrySync,
+  } = useStoreData();
+  const loading = !salesLoaded;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedProductKey, setSelectedProductKey] = useState('');
-
-  useEffect(() => {
-    if (!currentUser?.uid) return undefined;
-
-    setLoading(true);
-    setLoadError('');
-
-    const unsubscribe = subscribeToAllSales(
-      currentUser.uid,
-      (items) => {
-        setSalesRecords(items);
-        setLoading(false);
-        setLoadError('');
-      },
-      (error) => {
-        setLoadError(
-          getFirestoreErrorMessage(
-            error,
-            'Failed to load sales history from Cloud Firestore.'
-          )
-        );
-        setLoading(false);
-      }
-    );
-
-    return () => unsubscribe();
-  }, [currentUser?.uid, retryToken]);
 
   const productForecasts = useMemo(
     () => buildProductForecasts(salesRecords),
@@ -208,7 +180,7 @@ export default function DemandForecastPage() {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setRetryToken((prev) => prev + 1)}
+            onClick={retrySync}
           >
             Retry
           </button>
@@ -348,7 +320,11 @@ export default function DemandForecastPage() {
                     </div>
                   </div>
 
-                  <div className="dash-chart-box">
+                  <div
+                    className="dash-chart-box"
+                    role="img"
+                    aria-label={`Line chart comparing historical sales and moving-average forecast for ${activeForecast.productName}`}
+                  >
                     <ResponsiveContainer width="100%" height={290}>
                       <LineChart
                         data={activeForecast.chartData}

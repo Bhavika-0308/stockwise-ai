@@ -1,17 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useStoreData } from '../context/StoreDataContext';
 import { CheckCircleIcon, SettingsIcon, StoreIcon } from '../components/Icons';
 import { getFirestoreErrorMessage } from '../services/productService';
 import {
   DEFAULT_REORDER_SETTINGS,
   saveReorderSettings,
-  subscribeToReorderSettings,
-  subscribeToUserProfile,
 } from '../services/settingsService';
 
 export default function SettingsPage() {
   const { currentUser, logout } = useAuth();
+  const {
+    reorderSettings,
+    userProfile,
+    settingsLoaded,
+    storeError: settingsError,
+  } = useStoreData();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -21,54 +26,22 @@ export default function SettingsPage() {
   const [safetyStockPercent, setSafetyStockPercent] = useState(
     String(DEFAULT_REORDER_SETTINGS.safetyStockPercent)
   );
-  const [settingsLoading, setSettingsLoading] = useState(true);
-  const [settingsError, setSettingsError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
-  const [shopName, setShopName] = useState('');
+
+  const settingsLoading = !settingsLoaded;
+  const shopName = userProfile?.shopName || '';
 
   useEffect(() => {
-    if (!currentUser?.uid) return undefined;
-
-    const unsubProfile = subscribeToUserProfile(
-      currentUser.uid,
-      (profile) => {
-        setShopName(profile?.shopName || '');
-      },
-      () => {}
-    );
-
-    return () => unsubProfile();
-  }, [currentUser?.uid]);
-
-  useEffect(() => {
-    if (!currentUser?.uid) return undefined;
-
-    setSettingsLoading(true);
-    setSettingsError('');
-
-    const unsubscribe = subscribeToReorderSettings(
-      currentUser.uid,
-      (data) => {
-        setLeadTimeDays(String(data.supplierLeadTimeDays));
-        setSafetyStockPercent(String(data.safetyStockPercent));
-        setSettingsLoading(false);
-        setSettingsError('');
-      },
-      (error) => {
-        setSettingsError(
-          getFirestoreErrorMessage(
-            error,
-            'Could not load reorder settings from Cloud Firestore.'
-          )
-        );
-        setSettingsLoading(false);
-      }
-    );
-
-    return () => unsubscribe();
-  }, [currentUser?.uid]);
+    if (!settingsLoaded) return;
+    setLeadTimeDays(String(reorderSettings.supplierLeadTimeDays));
+    setSafetyStockPercent(String(reorderSettings.safetyStockPercent));
+  }, [
+    settingsLoaded,
+    reorderSettings.supplierLeadTimeDays,
+    reorderSettings.safetyStockPercent,
+  ]);
 
   const handleLogout = async () => {
     setLoggingOut(true);

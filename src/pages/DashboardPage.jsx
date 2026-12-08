@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Bar,
@@ -16,6 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
+import { useStoreData } from '../context/StoreDataContext';
 import StatCard from '../components/dashboard/StatCard';
 import EmptyState from '../components/dashboard/EmptyState';
 import LoadingSkeleton from '../components/dashboard/LoadingSkeleton';
@@ -25,15 +26,6 @@ import {
   DollarSignIcon,
   TrendUpIcon,
 } from '../components/Icons';
-import {
-  getFirestoreErrorMessage,
-  subscribeToProducts,
-} from '../services/productService';
-import { subscribeToAllSales } from '../services/salesService';
-import {
-  DEFAULT_REORDER_SETTINGS,
-  subscribeToReorderSettings,
-} from '../services/settingsService';
 import { buildProductForecasts } from '../utils/demandForecast';
 import { buildProfitAndInventoryInsights } from '../utils/profitInsights';
 import { buildSmartReorderPlan } from '../utils/smartReorder';
@@ -54,72 +46,14 @@ function getTimestampMs(ts) {
 
 export default function DashboardPage() {
   const { currentUser } = useAuth();
-
-  const [products, setProducts] = useState([]);
-  const [salesRecords, setSalesRecords] = useState([]);
-  const [settings, setSettings] = useState(DEFAULT_REORDER_SETTINGS);
-
-  const [productsLoaded, setProductsLoaded] = useState(false);
-  const [salesLoaded, setSalesLoaded] = useState(false);
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [loadError, setLoadError] = useState('');
-  const [retryToken, setRetryToken] = useState(0);
-
-  useEffect(() => {
-    if (!currentUser?.uid) return undefined;
-
-    setProductsLoaded(false);
-    setSalesLoaded(false);
-    setSettingsLoaded(false);
-    setLoadError('');
-
-    const onError = (error) => {
-      setLoadError(
-        getFirestoreErrorMessage(
-          error,
-          'Could not load dashboard analytics from Cloud Firestore.'
-        )
-      );
-      setProductsLoaded(true);
-      setSalesLoaded(true);
-      setSettingsLoaded(true);
-    };
-
-    const unsubProducts = subscribeToProducts(
-      currentUser.uid,
-      (items) => {
-        setProducts(items);
-        setProductsLoaded(true);
-      },
-      onError
-    );
-
-    const unsubSales = subscribeToAllSales(
-      currentUser.uid,
-      (items) => {
-        setSalesRecords(items);
-        setSalesLoaded(true);
-      },
-      onError
-    );
-
-    const unsubSettings = subscribeToReorderSettings(
-      currentUser.uid,
-      (data) => {
-        setSettings(data);
-        setSettingsLoaded(true);
-      },
-      onError
-    );
-
-    return () => {
-      unsubProducts();
-      unsubSales();
-      unsubSettings();
-    };
-  }, [currentUser?.uid, retryToken]);
-
-  const loading = !productsLoaded || !salesLoaded || !settingsLoaded;
+  const {
+    products,
+    salesRecords,
+    reorderSettings,
+    isStoreLoading,
+    storeError,
+    retrySync,
+  } = useStoreData();
 
   const displayName =
     currentUser?.displayName ||
@@ -137,8 +71,8 @@ export default function DashboardPage() {
   );
 
   const reorderPlan = useMemo(
-    () => buildSmartReorderPlan(products, salesRecords, settings),
-    [products, salesRecords, settings]
+    () => buildSmartReorderPlan(products, salesRecords, reorderSettings),
+    [products, salesRecords, reorderSettings]
   );
 
   const lowStockCount = useMemo(
@@ -258,21 +192,17 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {loading ? (
+      {isStoreLoading ? (
         <LoadingSkeleton />
-      ) : loadError ? (
+      ) : storeError ? (
         <div className="dash-card inv-error-state" role="alert">
           <div
             className="auth-alert auth-alert-error"
             style={{ justifyContent: 'center' }}
           >
-            <span>{loadError}</span>
+            <span>{storeError}</span>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setRetryToken((prev) => prev + 1)}
-          >
+          <button type="button" className="btn btn-secondary" onClick={retrySync}>
             Retry
           </button>
         </div>
@@ -292,7 +222,6 @@ export default function DashboardPage() {
         </div>
       ) : (
         <>
-          {/* Live Summary Cards */}
           <section
             className="dash-stats-grid"
             aria-label="Dashboard summary statistics"
@@ -333,7 +262,6 @@ export default function DashboardPage() {
             />
           </section>
 
-          {/* Top Charts Row */}
           <section
             className="dash-charts-grid"
             aria-label="Sales and inventory charts"
@@ -359,7 +287,11 @@ export default function DashboardPage() {
                   actionTo="/dashboard/upload"
                 />
               ) : (
-                <div className="dash-chart-box">
+                <div
+                  className="dash-chart-box"
+                  role="img"
+                  aria-label="Line chart of daily units sold over time"
+                >
                   <ResponsiveContainer width="100%" height={270}>
                     <LineChart
                       data={insights.salesTrends}
@@ -415,7 +347,11 @@ export default function DashboardPage() {
                   actionTo="/dashboard/inventory"
                 />
               ) : (
-                <div className="dash-chart-box">
+                <div
+                  className="dash-chart-box"
+                  role="img"
+                  aria-label="Pie chart showing stock units distributed across categories"
+                >
                   <ResponsiveContainer width="100%" height={270}>
                     <PieChart>
                       <Pie
@@ -450,7 +386,6 @@ export default function DashboardPage() {
             </article>
           </section>
 
-          {/* Product Demand Overview */}
           {productDemandData.length > 0 && (
             <section
               className="dash-card dash-section-gap"
@@ -469,7 +404,11 @@ export default function DashboardPage() {
                 </Link>
               </div>
 
-              <div className="dash-chart-box">
+              <div
+                className="dash-chart-box"
+                role="img"
+                aria-label="Bar chart comparing current stock against estimated 7-day demand per product"
+              >
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart
                     data={productDemandData}
@@ -504,7 +443,6 @@ export default function DashboardPage() {
             </section>
           )}
 
-          {/* Low-Stock Alerts & Recent Activity */}
           <section
             className="dash-bottom-grid"
             aria-label="Alerts and recent activity"

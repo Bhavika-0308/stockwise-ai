@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useStoreData } from '../context/StoreDataContext';
 import StatCard from '../components/dashboard/StatCard';
 import EmptyState from '../components/dashboard/EmptyState';
 import ProductFormModal from '../components/dashboard/ProductFormModal';
@@ -18,7 +19,6 @@ import {
   addProduct,
   deleteProduct,
   getFirestoreErrorMessage,
-  subscribeToProducts,
   updateProduct,
 } from '../services/productService';
 
@@ -29,11 +29,13 @@ const currencyFormatter = new Intl.NumberFormat('en-US', {
 
 export default function InventoryPage() {
   const { currentUser } = useAuth();
-
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [retryToken, setRetryToken] = useState(0);
+  const {
+    products,
+    productsLoaded,
+    storeError: loadError,
+    retrySync,
+  } = useStoreData();
+  const loading = !productsLoaded;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -48,33 +50,6 @@ export default function InventoryPage() {
   const [deleteError, setDeleteError] = useState('');
 
   const [feedback, setFeedback] = useState(null);
-
-  useEffect(() => {
-    if (!currentUser?.uid) return undefined;
-
-    setLoading(true);
-    setLoadError('');
-
-    const unsubscribe = subscribeToProducts(
-      currentUser.uid,
-      (items) => {
-        setProducts(items);
-        setLoading(false);
-        setLoadError('');
-      },
-      (error) => {
-        setLoadError(
-          getFirestoreErrorMessage(
-            error,
-            'Failed to load inventory products from Cloud Firestore.'
-          )
-        );
-        setLoading(false);
-      }
-    );
-
-    return () => unsubscribe();
-  }, [currentUser?.uid, retryToken]);
 
   const categories = useMemo(() => {
     const unique = Array.from(
@@ -318,7 +293,7 @@ export default function InventoryPage() {
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => setRetryToken((prev) => prev + 1)}
+              onClick={retrySync}
             >
               Retry
             </button>
