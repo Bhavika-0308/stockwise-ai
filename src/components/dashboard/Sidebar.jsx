@@ -28,7 +28,13 @@ const sidebarItems = [
   { label: 'Settings', to: '/dashboard/settings', icon: <SettingsIcon /> },
 ];
 
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar({
+  isOpen,
+  isHovered,
+  onMouseEnter,
+  onMouseLeave,
+  onClose,
+}) {
   const { logout } = useAuth();
   const navigate = useNavigate();
 
@@ -49,15 +55,25 @@ export default function Sidebar({ isOpen, onClose }) {
       )}
 
       <aside
-        className={`dash-sidebar${isOpen ? ' dash-sidebar-open' : ''}`}
+        className={`dash-sidebar${isOpen ? ' dash-sidebar-open' : ''}${
+          isHovered ? ' dash-sidebar-expanded' : ''
+        }`}
         aria-label="Dashboard navigation"
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        onFocus={onMouseEnter}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            onMouseLeave();
+          }
+        }}
       >
         <div className="dash-sidebar-header dash-sidebar-mobile-header">
           <NavLink to="/dashboard" className="dash-sidebar-brand" onClick={onClose}>
             <span className="brand-mark">
               <LogoIcon size={19} />
             </span>
-            <span>StockWise AI</span>
+            <span className="dash-nav-label">StockWise AI</span>
           </NavLink>
 
           <button
@@ -76,13 +92,14 @@ export default function Sidebar({ isOpen, onClose }) {
               key={item.to}
               to={item.to}
               end={item.end}
+              title={item.label}
               onClick={onClose}
               className={({ isActive }) =>
                 `dash-nav-item${isActive ? ' dash-nav-item-active' : ''}`
               }
             >
               <span className="dash-nav-icon">{item.icon}</span>
-              <span>{item.label}</span>
+              <span className="dash-nav-label">{item.label}</span>
             </NavLink>
           ))}
         </nav>
@@ -90,13 +107,14 @@ export default function Sidebar({ isOpen, onClose }) {
         <div className="dash-sidebar-footer">
           <button
             type="button"
+            title="Logout"
             className="dash-nav-item dash-logout-btn"
             onClick={handleLogout}
           >
             <span className="dash-nav-icon">
               <LogOutIcon />
             </span>
-            <span>Logout</span>
+            <span className="dash-nav-label">Logout</span>
           </button>
         </div>
       </aside>

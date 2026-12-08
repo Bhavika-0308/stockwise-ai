@@ -5,6 +5,7 @@ import {
   SparklesIcon,
   UploadCloudIcon,
 } from './Icons';
+import { WorkflowShowcaseIllustration } from './HomepageIllustrations';
 
 const steps = [
   {
@@ -48,6 +49,10 @@ export default function HowItWorksSection() {
             Designed to fit into a busy store routine—from uploading your sales
             history to reviewing clear reorder guidance.
           </p>
+        </div>
+
+        <div className="workflow-visual-banner">
+          <WorkflowShowcaseIllustration />
         </div>
 
         <div className="grid-4">

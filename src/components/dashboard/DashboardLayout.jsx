@@ -5,13 +5,29 @@ import Topbar from './Topbar';
 
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
 
   return (
     <div className="dash-shell">
       <Topbar onMenuToggle={() => setSidebarOpen((prev) => !prev)} />
       <div className="dash-body">
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-        <main className="dash-content">
+        <div
+          className="dash-sidebar-slot"
+          onMouseEnter={() => setSidebarHovered(true)}
+          onMouseLeave={() => setSidebarHovered(false)}
+        >
+          <Sidebar
+            isOpen={sidebarOpen}
+            isHovered={sidebarHovered}
+            onMouseEnter={() => setSidebarHovered(true)}
+            onMouseLeave={() => setSidebarHovered(false)}
+            onClose={() => setSidebarOpen(false)}
+          />
+        </div>
+        <main
+          className="dash-content"
+          onMouseEnter={() => setSidebarHovered(false)}
+        >
           <Outlet />
         </main>
       </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircleIcon, StoreIcon } from './Icons';
+import { RetailCounterIllustration } from './HomepageIllustrations';
 
 const highlights = [
   {
@@ -43,18 +44,22 @@ export default function AboutSection() {
               smart reordering together in a clean workspace designed specifically
               for small retail operations.
             </p>
+
+            <div className="about-list" style={{ marginTop: 22 }}>
+              {highlights.map((item) => (
+                <div key={item.title} className="about-list-item">
+                  <CheckCircleIcon size={20} className="about-list-icon" />
+                  <div>
+                    <h3 className="about-list-title">{item.title}</h3>
+                    <p className="about-list-desc">{item.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="about-list">
-            {highlights.map((item) => (
-              <div key={item.title} className="about-list-item">
-                <CheckCircleIcon size={20} className="about-list-icon" />
-                <div>
-                  <h3 className="about-list-title">{item.title}</h3>
-                  <p className="about-list-desc">{item.description}</p>
-                </div>
-              </div>
-            ))}
+          <div className="about-visual-card">
+            <RetailCounterIllustration />
           </div>
         </div>
       </div>

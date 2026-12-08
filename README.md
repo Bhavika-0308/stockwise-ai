@@ -1,120 +1,117 @@
-# StockWise AI
+# StockWise AI – AI-Powered Inventory Forecasting & Smart Reordering System
 
-**AI-Powered Inventory Forecasting & Smart Reordering System**
-
-- **Project Name:** StockWise AI
-- **Project Title:** AI-Powered Inventory Forecasting & Smart Reordering System
-- **Vertical:** Industries
-
----
-
-## Problem Statement
-
-Small shop owners, neighborhood grocery stores, and independent retail businesses manage hundreds of products every day with tight margins and limited storage space. Relying on manual stock counts, notebooks, or disconnected spreadsheets frequently leads to:
-
-- **Overstocking products:** Tying up cash flow in slow-moving items and risking spoilage or markdowns.
-- **Stockouts on popular items:** Losing daily sales and regular customers when fast-moving products run out unexpectedly.
-- **Manual inventory tracking:** Spending hours updating stock records without clear visibility into reorder thresholds.
-- **Difficulty predicting customer demand:** Struggling to plan restocks ahead of weekends, festivals, and seasonal shifts.
+- **Project Title:** StockWise AI – AI-Powered Inventory Forecasting & Smart Reordering System
+- **Chosen Vertical:** Industries *(Retail, Grocery & Small Businesses)*
+- **Live Application Link:** https://stockwise-ai-navy.vercel.app/
+- **GitHub Repository:** https://github.com/Bhavika-0308/stockwise-ai
 
 ---
 
-## Proposed Solution
+## 1. Problem Identified
 
-**StockWise AI** is a responsive SaaS web application built with React, Vite, and Firebase that helps small retail businesses turn their store catalog and historical sales records into clear, actionable inventory decisions. Users authenticate securely with Firebase Authentication, manage products in Cloud Firestore, upload historical CSV sales data, and view real-time analytics, moving-average demand forecasts, smart reorder alerts, seasonal simulations, and inventory valuation insights—all isolated per user account.
+Small shop owners, neighborhood grocery stores, and independent retail businesses manage hundreds of SKUs daily with tight working capital and limited shelf/storage space. Relying on manual stock counts, paper logs, or disconnected spreadsheets creates four recurring operational problems:
+
+- **Overstocking products:** Excess inventory ties up cash flow, takes up valuable shelf space, and increases spoilage or markdown losses.
+- **Stockouts on popular products:** Running out of fast-moving daily staples causes immediate lost sales and drives repeat customers to nearby stores.
+- **Manual inventory management:** Tracking stock and reordering manually takes hours each week and increases human counting errors.
+- **Difficulty predicting customer demand:** Without structured historical sales analysis, store owners struggle to estimate demand ahead of busy weeks, seasons, and local festivals.
 
 ---
 
-## Target Audience
+## 2. Target Audience
 
-- Small shop owners and local general stores
+- Small retail shop owners and general stores
 - Independent grocery stores and mini-markets
-- Small retail businesses looking for spreadsheet-friendly inventory planning without complex enterprise software
+- Neighborhood retail businesses seeking practical, CSV-ready inventory forecasting and reordering without complex enterprise ERP software
 
 ---
 
-## Key Features
+## 3. Proposed Solution
 
-- **Firebase Authentication & Per-User Data Isolation:** Email/password signup and login (`Remember me` persistence, password reset email), protected `/dashboard/*` routes, and per-UID Firestore scoping (`users/{userId}/...`).
-- **Live Analytics Dashboard:** Real-time summary cards, sales trends, category stock distribution, product demand comparison charts, low-stock/reorder alerts, and recent Firestore activity.
-- **Inventory Management:** Full CRUD (`Add`, `Edit`, `Delete` with confirmation modal), live search by product name, category filtering, low-stock row highlighting, and automatic total inventory valuation.
-- **CSV Sales Data Upload:** Drag-and-drop and file browser upload powered by PapaParse, downloadable sample CSV, strict column/number/date validation, row-level error reporting, duplicate record detection (in-file and against Firestore), upload progress bar, and import summary.
-- **Demand Forecasting:** Per-product 7-day and 30-day moving-average demand estimates with Recharts visualizations and graceful insufficient-history handling.
-- **Smart Reordering:** Automated reorder point and order quantity calculations using actual stock, demand forecasts, and Firestore-saved supplier lead time & safety stock rules.
-- **Seasonal Insights:** Built-in festival/seasonal presets and custom dated events with user-configured uplift estimates.
-- **Profit & Inventory Insights:** Category-wise inventory valuation, actual sales trends, top-selling rankings, slow-moving vs. unsold item tracking, and excess inventory detection.
-- **Ask StockWise AI:** Interactive natural-language query assistant grounded strictly in the logged-in user's real Firestore records.
+**StockWise AI** is a responsive SaaS web platform built with React, Vite, and Firebase that helps small business owners manage store inventory, import historical CSV sales spreadsheets, visualize demand trends, and generate transparent restocking recommendations. Each store owner logs into an isolated workspace backed by Firebase Authentication and Cloud Firestore, where all analytics, alerts, and Q&A responses are computed directly from their own real store data.
 
 ---
 
-## Core Analytics Modules
+## 4. Approach and Logic (Workflows, Decision-Making & Underlying Rules)
 
-### Demand Forecasting
+### End-to-End Application Workflow
+1. **Authentication & Isolation:** Users sign up or log in via Firebase Authentication; every Firestore read/write is scoped strictly to `users/{userId}/...`.
+2. **Inventory & Sales Ingestion:** Owners add/manage products in **Inventory** (`users/{userId}/products`) and upload historical sales spreadsheets in **Upload Sales Data** (`users/{userId}/sales`).
+3. **Rule Configuration:** Owners configure supplier lead time and safety stock percentage in **Settings** (`users/{userId}/settings/reorder`).
+4. **Analytics & Decision Support:** Real-time Firestore listeners feed deterministic calculations for **Demand Forecasting**, **Smart Reordering**, **Seasonal Insights**, **Profit & Inventory Insights**, and **Ask StockWise AI**.
 
-- Groups historical sales records from `users/{userId}/sales` by product and aggregates quantities by date.
-- Uses a trailing moving average over up to the last 7 recorded sales dates (`MOVING_AVERAGE_WINDOW = 7`) to calculate daily velocity, then projects **7-day** and **30-day** demand estimates.
-- Requires at least **3 distinct dated sales records** (`MIN_HISTORY_RECORDS = 3`) per product; products with fewer records are marked **Insufficient History** instead of fabricating forecasts.
-- Plots **Actual Historical Sales** (solid navy line) alongside **Predicted Demand Estimates** (dashed teal line) in Recharts and displays the exact formula used for each product.
+### Decision-Making & Underlying Rules
 
-### Smart Reordering
+- **CSV Parsing & Validation Rules (`src/utils/csvSalesParser.js`):**
+  - Requires exact headers: `product_name, category, date, quantity_sold, current_stock, unit_price, minimum_stock`.
+  - Rejects empty fields, non-numeric values, negative quantities/stock/prices, and invalid calendar dates.
+  - Detects duplicate `(product_name, date)` records both inside the uploaded CSV and against existing Cloud Firestore sales records, skipping invalid rows with row-specific error messages.
+  - Never overwrites existing inventory products during sales import; optional new-product sync only adds product names not already present in Inventory.
 
-- Combines actual `currentStock` from `users/{userId}/products`, daily demand estimates from the Demand Forecasting module, and per-user settings stored in `users/{userId}/settings/reorder`.
-- Applies standard inventory formulas:
-  - `Reorder Point = (Average Daily Sales × Supplier Lead Time) + Safety Stock`
-  - `Safety Stock = (Average Daily Sales × Supplier Lead Time) × (Safety Stock % / 100)`
-  - `Recommended Order Quantity = max(0, Reorder Point - Current Stock)` (rounded up to whole orderable units when above zero)
-- Classifies stock into **Critical** (below reorder point), **Low** (at or within 25% above reorder point), **Healthy**, or **No Data** (when no sales history or daily sales rate exists), and estimates reorder cost (`Recommended Qty × Unit Price`).
-- Shop owners can configure **Supplier Lead Time (days)** and **Safety Stock Percentage (%)** in **Settings**.
+- **Demand Forecasting Logic (`src/utils/demandForecast.js`):**
+  - Aggregates sales quantities per product per date and sorts chronologically.
+  - Requires at least **3 distinct dated sales records** (`MIN_HISTORY_RECORDS = 3`) per product; items below this threshold are marked **Insufficient History** (`null` forecast) rather than inventing numbers.
+  - Computes a **trailing moving average** over up to the latest **7 recorded sales dates** (`MOVING_AVERAGE_WINDOW = 7`), projecting **7-day** (`avg × 7`) and **30-day** (`avg × 30`) demand estimates.
 
-### Seasonal Insights
+- **Smart Reordering Rules (`src/utils/smartReorder.js`):**
+  - Uses actual `currentStock` from Firestore Inventory, daily demand from Demand Forecasting (falling back to partial sales history or Inventory `dailySales` only when available; otherwise marked **No Data**), and saved user settings (default: `3` days lead time, `20%` safety stock):
+    - `Lead-Time Demand = Average Daily Sales × Supplier Lead Time`
+    - `Safety Stock = Lead-Time Demand × (Safety Stock % / 100)`
+    - `Reorder Point = Lead-Time Demand + Safety Stock`
+    - `Recommended Order Quantity = max(0, ceil(Reorder Point - Current Stock))`
+    - `Estimated Reorder Cost = Recommended Order Quantity × Unit Price`
+  - **Alert Classifications:**
+    - **Critical:** `currentStock < Reorder Point`
+    - **Low:** `Reorder Point <= currentStock <= Reorder Point × 1.25`
+    - **Healthy:** `currentStock > Reorder Point × 1.25`
 
-- Includes 6 built-in events: **Diwali**, **Eid**, **Christmas**, **New Year**, **Summer Season**, and **Monsoon Season**.
-- Allows shop owners to create **Custom Seasonal Events** with start/end dates, target category, and expected demand increase percentage stored in `users/{userId}/seasonalEvents/{eventId}`.
-- Saves per-event percentage adjustments in `users/{userId}/settings/seasonal`.
-- Applies the user-configured percentage to actual historical Firestore sales baselines and compares **Historical Average Demand** vs. **Estimated Seasonal Demand** in a Recharts bar chart—clearly labeled as user-configured planning estimates rather than guaranteed predictions.
+- **Seasonal Demand Insights Rules (`src/utils/seasonalInsights.js`):**
+  - Includes 6 preset events (**Diwali**, **Eid**, **Christmas**, **New Year**, **Summer Season**, **Monsoon Season**) plus user-created custom dated events (`users/{userId}/seasonalEvents/{eventId}`).
+  - Applies the user-configured uplift percentage (`0%–200%`) strictly to actual historical baselines and labels adjusted figures as **user-configured estimates**, never guaranteed predictions.
 
-### Profit & Inventory Insights
+- **Profit & Inventory Insights Rules (`src/utils/profitInsights.js`):**
+  - **Total & Category Inventory Value:** `sum(currentStock × unitPrice)`.
+  - **Sales Totals:** Sum of recorded `quantity_sold` and gross sales value (explicitly labeled as **Gross Sales (Not Profit)**).
+  - **Slow-Moving Products:** Products with recorded sales averaging `< 2` units per recorded sales date (`SLOW_MOVING_DAILY_THRESHOLD = 2`), listed separately from **Products With No Recorded Sales**.
+  - **Potential Excess Inventory:** Products where `currentStock > (avgDailyDemand × 30)` and `currentStock > minStock`.
 
-- Calculates **Total Inventory Value** (`currentStock × unitPrice`), total product count, and **Category-Wise Inventory Value**.
-- Computes **Total Units Sold**, **Sales Trends Over Time**, and **Top-Selling Products** from actual Firestore sales records (explicitly labeled as **Gross Sales (Not Profit)**).
-- Identifies **Slow-Moving Products** (recorded sales averaging below 2 units per recorded sales day) separately from **Products With No Recorded Sales**.
-- Highlights **Potential Excess Inventory** where current stock exceeds 30 days of estimated demand (`avgDailyDemand × 30`) and is above minimum stock.
-
-### Ask StockWise AI
-
-- Provides an interactive chat interface with 6 clickable suggested questions, typing indicator, and chat reset (`Clear Chat`) without requiring any paid external AI API.
-- Uses keyword/intent matching and product-name lookup to answer questions directly from the signed-in user's real Firestore products, sales, forecasts, and reorder calculations.
-- Explains calculation formulas when relevant and clearly informs the user when data is unavailable (for example, explaining that net profit cannot be computed without unit cost prices).
+- **Ask StockWise AI Logic (`src/utils/stockwiseAssistant.js`):**
+  - Uses deterministic keyword, intent, and product-name matching over the signed-in user's live Firestore data (`products`, `sales`, `settings`, forecasts, reorder plans, and inventory insights).
+  - Explains calculation steps and transparently states when data is unavailable (e.g., net profit cannot be computed without unit cost prices).
 
 ---
 
-## How the Application Works
+## 5. Technology Stack
 
-1. **Public Landing & Auth:** Visitors explore the product overview on `/` (Home, Problem, Features, How It Works, About), then register (`/signup`) or sign in (`/login`) with Firebase Authentication.
-2. **Data Entry:** Once authenticated inside `/dashboard`, shop owners add products in **Inventory** (`users/{userId}/products`) and import historical CSV spreadsheets via **Upload Sales Data** (`users/{userId}/sales`).
-3. **Configuration:** Owners set supplier lead time and safety stock percentage in **Settings** (`users/{userId}/settings/reorder`).
-4. **Automated Analysis:** The **Dashboard**, **Demand Forecast**, **Smart Reorder**, **Seasonal Insights**, **Profit Insights**, and **Ask StockWise** pages subscribe to the logged-in user's Firestore collections in real time to compute charts, alerts, and recommendations.
+- **Frontend Framework:** React 19, Vite 6, JavaScript (ES Modules), CSS3
+- **Routing:** React Router (`react-router-dom`)
+- **Data Visualization:** Recharts
+- **CSV Processing:** PapaParse
+- **Backend / Cloud Services:** Firebase Authentication (Email/Password) & Cloud Firestore (Modular Web SDK v13)
+- **Hosting:** Vercel (`vercel.json` SPA rewrites) / Firebase Hosting (`firebase.json`)
+
+---
+
+## 6. How It Works (Main Features & Usage)
 
 ### Website Pages & Routes
 
-| Route | Access | Description |
+| Route | Access | Purpose |
 | --- | --- | --- |
-| `/` | Public | Marketing landing page (Navbar, Hero with dashboard preview, Problems, Features, How It Works, About, Footer) |
-| `/login` | Public | Firebase Email/Password sign-in with Remember Me, password toggle, and Forgot Password reset email |
+| `/` | Public | Landing page with Hero revolving showcase, problem overview, 6 feature cards, 4-step workflow, About section, and smooth navigation |
+| `/login` | Public | Email/Password sign-in with show/hide password, Remember Me persistence, and Forgot Password reset email |
 | `/signup` | Public | Store owner registration saving profile details (`ownerName`, `shopName`) to Firebase & Firestore |
-| `/dashboard` | Protected | Live Firestore overview with KPIs, sales trend chart, category pie chart, product demand chart, alerts, and recent activity |
-| `/dashboard/inventory` | Protected | Product CRUD, search, category filter, low-stock highlighting, and total stock valuation |
-| `/dashboard/upload` | Protected | Drag-and-drop CSV upload, PapaParse validation, duplicate detection, sample CSV download, and import summary |
-| `/dashboard/forecast` | Protected | Moving-average 7-day & 30-day demand forecasts per product with Recharts comparison |
-| `/dashboard/reorder` | Protected | Reorder point, recommended order quantity, estimated cost, and Critical/Low/Healthy alerts |
-| `/dashboard/seasonal` | Protected | 6 preset seasonal events + custom dated events with user-configured uplift estimates |
-| `/dashboard/profit` | Protected | Category valuation, sales trends, top sellers, slow-moving vs. unsold tracking, and excess inventory |
-| `/dashboard/ask` | Protected | Interactive Q&A assistant backed strictly by the logged-in user's Firestore data |
-| `/dashboard/settings` | Protected | Store owner profile view and Firestore-backed Supplier Lead Time & Safety Stock configuration |
+| `/dashboard` | Protected | Live Firestore overview with KPI cards, sales line chart, category pie chart, demand bar chart, low-stock alerts, and recent activity |
+| `/dashboard/inventory` | Protected | Add, edit, delete (with confirmation), search, category filter, low-stock highlight, and total stock valuation |
+| `/dashboard/upload` | Protected | Drag-and-drop CSV upload, sample CSV download, validation error table, upload progress, summary cards, and imported sales table |
+| `/dashboard/forecast` | Protected | Per-product 7-day & 30-day moving-average forecasts with Recharts chart and formula breakdown |
+| `/dashboard/reorder` | Protected | Smart reorder points, recommended order quantities, estimated costs, and Critical/Low/Healthy alert filters |
+| `/dashboard/seasonal` | Protected | 6 preset seasonal events, custom dated events, and baseline vs. estimated seasonal demand bar chart |
+| `/dashboard/profit` | Protected | Category inventory valuation, sales trends, top sellers, slow-moving vs. unsold products, and excess stock alerts |
+| `/dashboard/ask` | Protected | Interactive chat assistant with 6 suggested questions backed by real Firestore records |
+| `/dashboard/settings` | Protected | Store profile view and Firestore-persisted Supplier Lead Time & Safety Stock configuration |
 
-### CSV Sales Upload Format
-
-The **Upload Sales Data** page accepts `.csv` files with the following required columns (you can also click **Download Sample CSV** directly in the app):
+### Sample CSV Format (`Upload Sales Data`)
 
 ```csv
 product_name,category,date,quantity_sold,current_stock,unit_price,minimum_stock
@@ -124,24 +121,33 @@ Basmati Rice (5kg),Pantry,2026-11-10,8,42,14.50,15
 
 ---
 
-## Technology Stack
+## 7. Deployment Instructions (Running Locally)
 
-- **Frontend:** React 19, Vite 6, JavaScript (ES Modules), CSS3
-- **Routing:** React Router (`react-router-dom`)
-- **Charts & Visualization:** Recharts
-- **CSV Parsing:** PapaParse
-- **Authentication & Database:** Firebase Authentication & Cloud Firestore (Modular Web SDK v13)
+### Prerequisites
+- Node.js (v18+ recommended) and npm
+- A Firebase project with **Authentication (Email/Password)** and **Cloud Firestore** enabled
 
----
+### Step 1: Clone & Install
+```bash
+git clone https://github.com/Bhavika-0308/stockwise-ai.git
+cd stockwise-ai
+npm install
+```
 
-## Firebase Setup Instructions
+### Step 2: Configure Environment Variables
+Copy `.env.example` to `.env` in the project root and add your Firebase Web App credentials:
+```env
+VITE_FIREBASE_API_KEY=your_firebase_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project_id.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
+VITE_FIREBASE_APP_ID=your_firebase_app_id
+VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
+```
 
-1. Open the [Firebase Console](https://console.firebase.google.com/) and create a project.
-2. Register a **Web App** in **Project Settings → Your apps** to obtain your `firebaseConfig` values.
-3. Enable **Authentication → Sign-in method → Email/Password**.
-4. Create a **Cloud Firestore** database under **Build → Firestore Database**.
-5. Configure **Firestore Security Rules** so each user can only access their own documents:
-
+### Step 3: Publish Firestore Security Rules
+In **Firebase Console → Firestore Database → Rules**, restrict access per authenticated user UID:
 ```
 rules_version = '2';
 service cloud.firestore {
@@ -155,134 +161,35 @@ service cloud.firestore {
 }
 ```
 
-> **Security Note:** Never commit `.env` or any Firebase Admin SDK service account JSON/private key to GitHub.
-
----
-
-## Installation & Running Locally
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Bhavika-0308/stockwise-ai.git
-   cd stockwise-ai
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Create your local `.env` file by copying `.env.example` and filling in your Firebase Web App credentials:
-   ```env
-   VITE_FIREBASE_API_KEY=your_firebase_api_key
-   VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
-   VITE_FIREBASE_PROJECT_ID=your_project_id
-   VITE_FIREBASE_STORAGE_BUCKET=your_project_id.firebasestorage.app
-   VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
-   VITE_FIREBASE_APP_ID=your_firebase_app_id
-   VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
-   ```
-
-4. Start the local development server:
-   ```bash
-   npm run dev
-   ```
-   Open `http://localhost:5173/` in your browser.
-
-5. Build for production:
-   ```bash
-   npm run build
-   ```
-
-### Deploying to Firebase Hosting
-
-A `firebase.json` configuration with SPA rewrites (`**` → `/index.html`) is included for publishing `dist/`:
-
+### Step 4: Run Locally or Build for Production
 ```bash
-npx firebase-tools login
+# Start local development server (http://localhost:5173/)
+npm run dev
+
+# Create production build in dist/
 npm run build
-npx firebase-tools deploy --only hosting --project your_project_id
+
+# Preview production build locally
+npm run preview
 ```
+
+### Step 5: Cloud Deployment (Vercel / Firebase Hosting)
+- **Vercel:** Connect the GitHub repository, add all 7 `VITE_FIREBASE_*` variables under **Project Settings → Environment Variables**, deploy (`vercel.json` handles SPA rewrites), and add your Vercel domain to **Firebase Console → Authentication → Settings → Authorized domains**.
+- **Firebase Hosting:** Run `npx firebase-tools login`, `npm run build`, and `npx firebase-tools deploy --only hosting`.
 
 ---
 
-## Project Folder Structure
+## 8. Assumptions and Limitations
 
-```text
-stockwise-ai/
-├── .env.example
-├── .gitignore
-├── firebase.json
-├── index.html
-├── package.json
-├── package-lock.json
-├── README.md
-├── vite.config.js
-└── src/
-    ├── App.jsx
-    ├── main.jsx
-    ├── components/
-    │   ├── AboutSection.jsx
-    │   ├── FeaturesSection.jsx
-    │   ├── Footer.jsx
-    │   ├── HeroSection.jsx
-    │   ├── HowItWorksSection.jsx
-    │   ├── Icons.jsx
-    │   ├── Navbar.jsx
-    │   ├── PasswordInput.jsx
-    │   ├── ProblemSection.jsx
-    │   ├── ProtectedRoute.jsx
-    │   └── dashboard/
-    │       ├── ConfirmDeleteModal.jsx
-    │       ├── CustomSeasonalEventModal.jsx
-    │       ├── DashboardLayout.jsx
-    │       ├── EmptyState.jsx
-    │       ├── LoadingSkeleton.jsx
-    │       ├── ProductFormModal.jsx
-    │       ├── Sidebar.jsx
-    │       ├── StatCard.jsx
-    │       └── Topbar.jsx
-    ├── context/
-    │   └── AuthContext.jsx
-    ├── firebase/
-    │   └── config.js
-    ├── pages/
-    │   ├── AskStockWisePage.jsx
-    │   ├── DashboardPage.jsx
-    │   ├── DemandForecastPage.jsx
-    │   ├── HomePage.jsx
-    │   ├── InventoryPage.jsx
-    │   ├── LoginPage.jsx
-    │   ├── ProfitInsightsPage.jsx
-    │   ├── SeasonalInsightsPage.jsx
-    │   ├── SettingsPage.jsx
-    │   ├── SignupPage.jsx
-    │   ├── SmartReorderPage.jsx
-    │   └── UploadSalesPage.jsx
-    ├── services/
-    │   ├── productService.js
-    │   ├── salesService.js
-    │   ├── seasonalService.js
-    │   └── settingsService.js
-    ├── styles/
-    │   └── global.css
-    └── utils/
-        ├── csvSalesParser.js
-        ├── demandForecast.js
-        ├── firebaseErrors.js
-        ├── profitInsights.js
-        ├── seasonalInsights.js
-        ├── smartReorder.js
-        ├── stockwiseAssistant.js
-        └── validation.js
-```
+- **Moving-Average Assumption:** Forecasts use a trailing moving average (up to the last 7 recorded sales dates, requiring at least 3 dated records per product) and assume recent sales patterns reflect near-term demand rather than external market shocks.
+- **Seasonal Uplifts Are Estimates:** Seasonal adjustment percentages are user-configured planning inputs applied to historical baselines, not guaranteed demand predictions.
+- **No Unit Cost / Net Profit Tracking Yet:** The current product and CSV schemas track selling `unitPrice` without supplier purchase cost; therefore, sales metrics represent **gross sales value** rather than net profit.
+- **Deterministic Assistant (No External Paid LLM):** Ask StockWise AI uses keyword/intent matching and product-name lookup directly on Firestore data rather than an external generative AI API.
+- **Daily Aggregation Key for CSV Duplicates:** CSV duplicate detection keys on `(product_name, date)`, assuming sales are uploaded as daily totals per product.
 
 ---
 
-## Limitations and Assumptions
+## 9. Live Application Link
 
-- **Historical Moving Average:** Demand forecasts use a trailing moving average over up to 7 recorded sales dates and require at least 3 distinct dated sales records per product. They assume recent sales patterns remain indicative of near-term demand and do not use external macroeconomic signals.
-- **Seasonal Adjustments:** Seasonal uplift percentages are user-configured planning estimates applied to historical baselines—they are not automated predictions or guaranteed sales increases.
-- **Gross Sales vs. Net Profit:** The current product and CSV schemas store selling `unitPrice` without supplier unit cost prices; therefore, sales totals represent gross sales value rather than net profit.
-- **Assistant Scope:** Ask StockWise AI uses deterministic keyword and intent matching over the user's Firestore data rather than an external generative LLM API.
-- **CSV Duplicate Check:** CSV duplicate detection uses `(product_name, date)` pairs; multiple transactions for the same product on the same date should be aggregated per day prior to upload.
+- **Live Website:** https://stockwise-ai-navy.vercel.app/
+- **Source Code:** https://github.com/Bhavika-0308/stockwise-ai
