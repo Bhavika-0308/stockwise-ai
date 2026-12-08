@@ -90,10 +90,37 @@ Small shop owners, neighborhood grocery stores, and independent retail businesse
 
 ## How the Application Works
 
-1. **Public Landing & Auth:** Visitors explore the product overview on `/`, then register (`/signup`) or sign in (`/login`) with Firebase Authentication.
+1. **Public Landing & Auth:** Visitors explore the product overview on `/` (Home, Problem, Features, How It Works, About), then register (`/signup`) or sign in (`/login`) with Firebase Authentication.
 2. **Data Entry:** Once authenticated inside `/dashboard`, shop owners add products in **Inventory** (`users/{userId}/products`) and import historical CSV spreadsheets via **Upload Sales Data** (`users/{userId}/sales`).
 3. **Configuration:** Owners set supplier lead time and safety stock percentage in **Settings** (`users/{userId}/settings/reorder`).
 4. **Automated Analysis:** The **Dashboard**, **Demand Forecast**, **Smart Reorder**, **Seasonal Insights**, **Profit Insights**, and **Ask StockWise** pages subscribe to the logged-in user's Firestore collections in real time to compute charts, alerts, and recommendations.
+
+### Website Pages & Routes
+
+| Route | Access | Description |
+| --- | --- | --- |
+| `/` | Public | Marketing landing page (Navbar, Hero with dashboard preview, Problems, Features, How It Works, About, Footer) |
+| `/login` | Public | Firebase Email/Password sign-in with Remember Me, password toggle, and Forgot Password reset email |
+| `/signup` | Public | Store owner registration saving profile details (`ownerName`, `shopName`) to Firebase & Firestore |
+| `/dashboard` | Protected | Live Firestore overview with KPIs, sales trend chart, category pie chart, product demand chart, alerts, and recent activity |
+| `/dashboard/inventory` | Protected | Product CRUD, search, category filter, low-stock highlighting, and total stock valuation |
+| `/dashboard/upload` | Protected | Drag-and-drop CSV upload, PapaParse validation, duplicate detection, sample CSV download, and import summary |
+| `/dashboard/forecast` | Protected | Moving-average 7-day & 30-day demand forecasts per product with Recharts comparison |
+| `/dashboard/reorder` | Protected | Reorder point, recommended order quantity, estimated cost, and Critical/Low/Healthy alerts |
+| `/dashboard/seasonal` | Protected | 6 preset seasonal events + custom dated events with user-configured uplift estimates |
+| `/dashboard/profit` | Protected | Category valuation, sales trends, top sellers, slow-moving vs. unsold tracking, and excess inventory |
+| `/dashboard/ask` | Protected | Interactive Q&A assistant backed strictly by the logged-in user's Firestore data |
+| `/dashboard/settings` | Protected | Store owner profile view and Firestore-backed Supplier Lead Time & Safety Stock configuration |
+
+### CSV Sales Upload Format
+
+The **Upload Sales Data** page accepts `.csv` files with the following required columns (you can also click **Download Sample CSV** directly in the app):
+
+```csv
+product_name,category,date,quantity_sold,current_stock,unit_price,minimum_stock
+Whole Milk (1L),Dairy,2026-11-10,24,18,3.49,30
+Basmati Rice (5kg),Pantry,2026-11-10,8,42,14.50,15
+```
 
 ---
 
@@ -166,6 +193,16 @@ service cloud.firestore {
    ```bash
    npm run build
    ```
+
+### Deploying to Firebase Hosting
+
+A `firebase.json` configuration with SPA rewrites (`**` → `/index.html`) is included for publishing `dist/`:
+
+```bash
+npx firebase-tools login
+npm run build
+npx firebase-tools deploy --only hosting --project your_project_id
+```
 
 ---
 
