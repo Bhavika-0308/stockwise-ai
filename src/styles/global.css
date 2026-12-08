@@ -1409,9 +1409,15 @@ svg {
 }
 
 .dash-notif-item {
+  display: block;
   padding: 10px;
   border-radius: 8px;
   background-color: var(--color-bg-alt);
+  transition: background-color var(--transition);
+}
+
+.dash-notif-item:hover {
+  background-color: var(--color-teal-soft);
 }
 
 .dash-notif-title {
@@ -1469,6 +1475,7 @@ svg {
 .dash-content {
   padding: 28px;
   flex: 1;
+  min-width: 0;
 }
 
 .dash-page {
@@ -1628,6 +1635,7 @@ svg {
   border-radius: var(--radius-lg);
   padding: 24px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
 .dash-card-header {
@@ -1651,6 +1659,7 @@ svg {
 
 .dash-chart-box {
   width: 100%;
+  min-width: 0;
   min-height: 260px;
 }
 
@@ -2261,6 +2270,364 @@ svg {
 }
 
 /* ==========================================================================
+   Smart Reordering & Settings Layout
+   ========================================================================== */
+.settings-grid-layout {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.reorder-banner-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.icon-box-danger {
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.badge-danger {
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
+.badge-muted {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.reorder-row-critical {
+  background-color: #fef2f2;
+}
+
+.reorder-row-critical td:first-child {
+  box-shadow: inset 3px 0 0 #dc2626;
+}
+
+.reorder-explanation-critical {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+/* ==========================================================================
+   Seasonal Demand Insights Page
+   ========================================================================== */
+.seasonal-events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.seasonal-event-pill {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-alt);
+  cursor: pointer;
+  transition: border-color var(--transition), background-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.seasonal-event-pill:hover {
+  border-color: #99f6e4;
+  background-color: #ffffff;
+}
+
+.seasonal-event-pill-active {
+  border-color: var(--color-teal);
+  background-color: var(--color-teal-soft);
+  box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.14);
+}
+
+.seasonal-event-pill-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.seasonal-event-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--color-navy);
+}
+
+.seasonal-event-meta {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.seasonal-delete-btn {
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  padding: 2px 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.seasonal-delete-btn:hover {
+  color: #dc2626;
+  background-color: #fef2f2;
+}
+
+.seasonal-event-desc {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  margin-bottom: 18px;
+}
+
+.seasonal-controls-row {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.seasonal-slider-group {
+  flex: 1;
+  min-width: 260px;
+}
+
+.seasonal-slider-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.seasonal-slider-inputs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.seasonal-range-slider {
+  flex: 1;
+  accent-color: var(--color-teal);
+  cursor: pointer;
+}
+
+.seasonal-pct-number {
+  width: 88px;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Ask StockWise AI Assistant Page
+   ========================================================================== */
+.ask-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ask-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.ask-suggestions-card {
+  padding: 20px;
+}
+
+.ask-suggestions-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ask-suggestions-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ask-suggestion-btn {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-alt);
+  color: var(--color-navy);
+  font-size: 0.87rem;
+  font-weight: 500;
+  text-align: left;
+  transition: border-color var(--transition), background-color var(--transition),
+    transform var(--transition);
+}
+
+.ask-suggestion-btn svg {
+  flex-shrink: 0;
+  color: var(--color-teal);
+  margin-top: 2px;
+}
+
+.ask-suggestion-btn:hover:not(:disabled) {
+  border-color: var(--color-teal);
+  background-color: var(--color-teal-soft);
+  transform: translateY(-1px);
+}
+
+.ask-suggestion-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ask-chat-card {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  height: 600px;
+  overflow: hidden;
+}
+
+.ask-messages-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background-color: #f8fafc;
+}
+
+.ask-msg-row {
+  display: flex;
+}
+
+.ask-msg-row-user {
+  justify-content: flex-end;
+}
+
+.ask-msg-row-bot {
+  justify-content: flex-start;
+}
+
+.ask-bubble {
+  max-width: 82%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.ask-bubble-user {
+  background: linear-gradient(135deg, var(--color-navy) 0%, var(--color-navy-light) 100%);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ask-bubble-bot {
+  background-color: #ffffff;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-bottom-left-radius: 4px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ask-bubble-title {
+  font-weight: 700;
+  color: var(--color-navy);
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+
+.ask-bubble-lines {
+  display: grid;
+  gap: 5px;
+}
+
+.ask-bubble-line {
+  margin: 0;
+}
+
+.ask-bubble-time {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  opacity: 0.7;
+  text-align: right;
+}
+
+.ask-typing-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-teal);
+  animation: bounceDot 1.1s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.ask-typing-label {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  margin-left: 4px;
+}
+
+@keyframes bounceDot {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.ask-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background-color: #ffffff;
+  border-top: 1px solid var(--color-border);
+}
+
+.ask-input {
+  flex: 1;
+}
+
+.ask-send-btn {
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
    Responsive Breakpoints (Tablet & Mobile)
    ========================================================================== */
 @media (max-width: 1024px) {
@@ -2291,7 +2658,9 @@ svg {
   }
 
   .dash-charts-grid,
-  .dash-bottom-grid {
+  .dash-bottom-grid,
+  .settings-grid-layout,
+  .ask-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -2423,5 +2792,13 @@ svg {
 
   .inv-filter-select {
     flex: 1;
+  }
+
+  .ask-chat-card {
+    height: 500px;
+  }
+
+  .ask-bubble {
+    max-width: 92%;
   }
 }

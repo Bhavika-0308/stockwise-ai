@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth } from '../firebase/config';
+import { saveUserProfile } from '../services/settingsService';
 import { ArrowLeftIcon, CheckCircleIcon, LogoIcon } from '../components/Icons';
 import PasswordInput from '../components/PasswordInput';
 import { getFirebaseAuthErrorMessage } from '../utils/firebaseErrors';
@@ -102,10 +103,16 @@ export default function SignupPage() {
         displayName: formData.ownerName.trim(),
       });
 
-      localStorage.setItem(
-        `stockwise_shop_${credential.user.uid}`,
-        formData.shopName.trim()
-      );
+      try {
+        await saveUserProfile(credential.user.uid, {
+          ownerName: formData.ownerName.trim(),
+          shopName: formData.shopName.trim(),
+          email: formData.email.trim(),
+        });
+      } catch (profileErr) {
+        // Non-blocking if Firestore rules/database are still being initialized
+        console.warn('Could not persist profile to Firestore:', profileErr);
+      }
 
       setStatusMessage({
         type: 'success',

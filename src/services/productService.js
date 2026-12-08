@@ -43,7 +43,7 @@ function sanitizeProductPayload(productData) {
 export function getFirestoreErrorMessage(error, fallbackMessage) {
   const code = error?.code;
   if (code === 'permission-denied') {
-    return 'Permission denied by Firestore security rules. Ensure signed-in users can access users/{userId}/products and users/{userId}/sales.';
+    return 'Permission denied by Firestore security rules. Ensure signed-in users can access their own products, sales, and settings under users/{userId}/.';
   }
   if (code === 'unavailable' || code === 'failed-precondition') {
     return 'Cloud Firestore is currently unavailable. Check that Firestore Database is enabled in your Firebase Console.';
