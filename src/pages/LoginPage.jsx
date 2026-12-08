@@ -7,7 +7,11 @@ import {
   setPersistence,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
-import { auth } from '../firebase/config';
+import {
+  auth,
+  firebaseConfigError,
+  isFirebaseConfigured,
+} from '../firebase/config';
 import { ArrowLeftIcon, CheckCircleIcon, LogoIcon } from '../components/Icons';
 import PasswordInput from '../components/PasswordInput';
 import { getFirebaseAuthErrorMessage } from '../utils/firebaseErrors';
@@ -70,6 +74,14 @@ export default function LoginPage() {
       return;
     }
 
+    if (!isFirebaseConfigured || !auth) {
+      setStatusMessage({
+        type: 'error',
+        text: firebaseConfigError,
+      });
+      return;
+    }
+
     setErrors({});
     setIsSubmitting(true);
 
@@ -106,6 +118,14 @@ export default function LoginPage() {
   };
 
   const handleForgotPassword = async () => {
+    if (!isFirebaseConfigured || !auth) {
+      setStatusMessage({
+        type: 'error',
+        text: firebaseConfigError,
+      });
+      return;
+    }
+
     const emailError = validateEmail(formData.email);
     if (emailError) {
       setErrors((prev) => ({ ...prev, email: emailError }));

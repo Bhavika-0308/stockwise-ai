@@ -12,10 +12,31 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
-// Reuse existing app instance during Vite HMR reloads.
-const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const isFirebaseConfigured = Boolean(
+  firebaseConfig.apiKey &&
+    firebaseConfig.authDomain &&
+    firebaseConfig.projectId &&
+    firebaseConfig.appId
+);
 
-export { app, auth, db };
+let app = null;
+let auth = null;
+let db = null;
+let firebaseConfigError = '';
+
+if (isFirebaseConfigured) {
+  try {
+    app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getFirestore(app);
+  } catch (error) {
+    firebaseConfigError =
+      error?.message || 'Failed to initialize Firebase configuration.';
+  }
+} else {
+  firebaseConfigError =
+    'Firebase environment variables (VITE_FIREBASE_*) are missing in this build. Add them to your local .env or hosting provider settings and redeploy.';
+}
+
+export { app, auth, db, isFirebaseConfigured, firebaseConfigError };
 export default app;

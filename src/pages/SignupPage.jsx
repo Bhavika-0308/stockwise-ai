@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { auth } from '../firebase/config';
+import {
+  auth,
+  firebaseConfigError,
+  isFirebaseConfigured,
+} from '../firebase/config';
 import { saveUserProfile } from '../services/settingsService';
 import { ArrowLeftIcon, CheckCircleIcon, LogoIcon } from '../components/Icons';
 import PasswordInput from '../components/PasswordInput';
@@ -85,6 +89,14 @@ export default function SignupPage() {
       setStatusMessage({
         type: 'error',
         text: 'Please review and fix the errors below before creating your account.',
+      });
+      return;
+    }
+
+    if (!isFirebaseConfigured || !auth) {
+      setStatusMessage({
+        type: 'error',
+        text: firebaseConfigError,
       });
       return;
     }
